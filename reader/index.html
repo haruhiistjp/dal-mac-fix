@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>DAL reader</title>
+<style>
+ :root{color-scheme:dark}
+ body{margin:0;background:#15161a;color:#e8e6e3;font-family:"Hiragino Mincho ProN","Hiragino Sans",serif}
+ header{position:sticky;top:0;background:#15161acc;backdrop-filter:blur(6px);padding:8px 20px;font:13px -apple-system,sans-serif;color:#8a8f98;display:flex;gap:16px;align-items:center;border-bottom:1px solid #2a2c33}
+ header button{background:#2a2c33;color:#e8e6e3;border:0;border-radius:6px;padding:4px 10px;cursor:pointer}
+ main{padding:16px 24px 40vh}
+ .line{padding:12px 0;border-bottom:1px solid #24262c;font-size:var(--fs,28px);line-height:1.7;white-space:pre-wrap}
+ .line .name{display:block;font:600 14px -apple-system,sans-serif;color:#d9a3c9;margin-bottom:2px}
+ .line.old{color:#9aa0a8;font-size:calc(var(--fs,28px)*.8)}
+ #status.on{color:#7fc98f}
+</style></head>
+<body>
+<header><span id="status">connecting…</span><span>Hover with Yomitan (Shift + hover)</span>
+<button onclick="fs(-2)">A−</button><button onclick="fs(2)">A+</button><button onclick="main.innerHTML=''">Clear</button></header>
+<main id="main"></main>
+<script>
+ const main=document.getElementById('main'),st=document.getElementById('status');
+ let size=+localStorage.fs||28; document.documentElement.style.setProperty('--fs',size+'px');
+ function fs(d){size=Math.max(14,size+d);localStorage.fs=size;document.documentElement.style.setProperty('--fs',size+'px')}
+ const es=new EventSource('/events');
+ es.onopen=()=>{st.textContent='connected';st.className='on'};
+ es.onerror=()=>{st.textContent='reconnecting…';st.className=''};
+ es.onmessage=e=>{
+  const it=JSON.parse(e.data);
+  for(const el of main.querySelectorAll('.line:not(.old)')) el.classList.add('old');
+  const d=document.createElement('div');d.className='line';
+  if(it.name){const n=document.createElement('span');n.className='name';n.textContent=it.name;d.append(n)}
+  d.append(document.createTextNode(it.text));main.append(d);
+  while(main.children.length>300) main.firstChild.remove();
+  const nearBottom=innerHeight+scrollY>=document.body.scrollHeight-innerHeight*0.6;
+  if(nearBottom) d.scrollIntoView({block:'center'});
+ };
+</script></body></html>
